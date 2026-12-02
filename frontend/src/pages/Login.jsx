@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import AuthImagePanel from '../components/AuthImagePanel'
 
 function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
@@ -41,8 +42,12 @@ function Login() {
   }
 
   return (
-    <div className="row justify-content-center">
-      <div className="col-md-6 col-lg-5">
+    <div className="row g-4">
+      <div className="col-md-5 d-none d-md-flex">
+        <AuthImagePanel />
+      </div>
+
+      <div className="col-md-7 col-lg-6">
         <h2 className="mb-4">Welcome back</h2>
 
         {success && (

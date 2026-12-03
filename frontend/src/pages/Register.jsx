@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthImagePanel from '../components/AuthImagePanel'
 
+const API_URL = 'http://localhost:8080/api/auth'
 const CAMPUS_DOMAIN = '@stu.cu.edu.ng'
 
 function Register() {
+  const navigate = useNavigate()
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -12,7 +14,8 @@ function Register() {
     confirmPassword: '',
   })
   const [errors, setErrors] = useState({})
-  const [success, setSuccess] = useState(false)
+  const [serverError, setServerError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -27,8 +30,8 @@ function Register() {
 
     if (!form.email.trim()) {
       newErrors.email = 'Email is required'
-    } else if (!/^[a-z0-9]+@stu\.cu\.edu\.ng$/i.test(form.email.trim())) {
-      newErrors.email = 'Use your campus email, e.g. jdoe@stu.cu.edu.ng'
+    } else if (!/^[a-z-]+\.\d{7}@stu\.cu\.edu\.ng$/i.test(form.email.trim())) {
+      newErrors.email = 'Use your campus email, e.g. jdoe.2512345@stu.cu.edu.ng'
     }
 
     if (form.password.length < 8) {
@@ -42,17 +45,40 @@ function Register() {
     return newErrors
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     const newErrors = validate()
     setErrors(newErrors)
+    setServerError('')
+    if (Object.keys(newErrors).length > 0) return
 
-    if (Object.keys(newErrors).length === 0) {
-      // Backend call will go here later
-      console.log('Registering:', form)
-      setSuccess(true)
-    } else {
-      setSuccess(false)
+    setLoading(true)
+    try {
+      const res = await fetch(`${API_URL}/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+
+      if (res.ok) {
+        navigate('/login', { state: { registered: true } })
+      } else if (res.status === 409) {
+        setErrors({ email: data.message })
+      } else if (res.status === 400) {
+        const { fullName, ...rest } = data
+        setErrors({ ...rest, ...(fullName && { name: fullName }) })
+      } else {
+        setServerError('Something went wrong. Please try again.')
+      }
+    } catch {
+      setServerError('Cannot reach the server. Is the backend running?')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -65,11 +91,7 @@ function Register() {
       <div className="col-md-7 col-lg-6">
         <h2 className="mb-4">Create your account</h2>
 
-        {success && (
-          <div className="alert alert-success">
-            Form is valid. Backend coming next.
-          </div>
-        )}
+        {serverError && <div className="alert alert-danger">{serverError}</div>}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="mb-3">
@@ -92,7 +114,7 @@ function Register() {
               className={`form-control ${errors.email ? 'is-invalid' : ''}`}
               value={form.email}
               onChange={handleChange}
-              placeholder={`jdoe${CAMPUS_DOMAIN}`}
+              placeholder={`jdoe.2512345${CAMPUS_DOMAIN}`}
             />
             <div className="invalid-feedback">{errors.email}</div>
           </div>
@@ -121,8 +143,8 @@ function Register() {
             <div className="invalid-feedback">{errors.confirmPassword}</div>
           </div>
 
-          <button type="submit" className="btn btn-primary w-100">
-            Register
+          <button type="submit" className="btn btn-primary w-100" disabled={loading}>
+            {loading ? 'Creating account...' : 'Register'}
           </button>
         </form>
 

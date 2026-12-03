@@ -9,9 +9,9 @@ public record RegisterRequest(
         String fullName,
 
         @NotBlank(message = "Email is required")
-        @Pattern(regexp = "^[a-z0-9]+@stu\\.cu\\.edu\\.ng$",
+        @Pattern(regexp = "^[a-z-]+\\.\\d{7}@stu\\.cu\\.edu\\.ng$",
                  flags = Pattern.Flag.CASE_INSENSITIVE,
-                 message = "Use your campus email, e.g. jdoe@stu.cu.edu.ng")
+                 message = "Use your campus email, e.g. jdoe.2512345@stu.cu.edu.ng")
         String email,
 
         @NotBlank(message = "Password is required")
